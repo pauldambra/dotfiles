@@ -1,11 +1,6 @@
 ---
 name: review-triage
-description: >
-  Triages PR review threads, runs qa-swarm when needed, applies clear fixes,
-  and explains every bot-thread disposition in a reply before resolving.
-  Defers human-participated threads for the PR author. Use for /review-triage,
-  triage review comments, or address bot feedback; accepts a PR number or URL.
-  Does not manage branch base or stamphog.
+description: "Triages PR review threads, runs qa-swarm when needed, applies clear fixes, and explains every disposition in a reply before resolving, human reviewers' threads included. Defers only threads that need the PR author's decision. Use for /review-triage, triage review comments, or address bot feedback; accepts a PR number or URL. Does not manage branch base or stamphog."
 ---
 # Review Triage
 
@@ -13,12 +8,12 @@ Triages the review threads on a PR. Runs qa-swarm when there are substantive
 changes, classifies every unresolved review thread (qa-swarm, bot, and human),
 applies the fixes that are clear and localised, explains nits in-thread before resolving them, runs
 ambiguous AI/bot threads through `paul-pair`'s autonomy ladder before
-deferring (see *Judgement rules for auto-actioning a comment*), and always
-defers threads with human participation to a human. Does **not** update the
+deferring (see *Judgement rules for auto-actioning a comment*), and defers
+only threads that need a decision from the PR author. Does **not** update the
 branch, watch CI, or manage the `stamphog` label — that is `ci-shepherd`'s and
 `pr-shepherd`'s job.
 
-**Never resolve a review thread without a visible explanation in that thread.** For an all-bot thread, first reply with the disposition and evidence, then resolve it. A fix reply names its commit; a non-actionable reply explains why. Use the automated-comment header below because replies are posted through the authenticated user's account. If the reply fails, leave the thread open and report the failure. Do not reply to or resolve a thread with human participation; defer it to the PR author.
+**Never resolve a review thread without a visible explanation in that thread.** For any thread, bot or human, first reply with the disposition and evidence, then resolve it. A fix reply names its commit; a non-actionable reply explains why. Use the automated-comment header below because replies are posted through the authenticated user's account. If the reply fails, leave the thread open and report the failure. Reply to human reviewers the same way: the header, not the account, tells them a robot wrote it. Resolve a human thread only when the reply names the commit that made the change they asked for; when you decline, disagree, or answer a question, reply and leave it open for the reviewer.
 
 ## Dual-mode — standalone vs `pr-shepherd` sub-step
 
@@ -55,7 +50,7 @@ Examples:
 [triage] step 2 — skip qa-swarm, only doc-only changes since a1b2c3d
 [triage] step 3 — found 4 qa-swarm threads: 1 actionable, 2 nit, 1 ambiguous
 [triage] step 3 — applying fix for thread #42 (rename foo to bar in src/foo.ts)
-[triage] step 4 — 7 other threads: 3 greptile + 2 veria bot (2 nit resolved, 3 deferred), 2 human deferred
+[triage] step 4 — 7 other threads: 3 greptile + 2 veria bot (2 nit resolved, 3 deferred), 2 human (1 fixed and resolved, 1 replied and left open)
 ```
 
 Narrate mid-step when a sub-action could take more than a few seconds (qa-swarm
@@ -183,17 +178,21 @@ Classify every comment in a thread, not just its first. A comment is
   them as bot-authored.
 
 If **any** comment is neither — a real person authored the thread or replied
-in it — the thread is **human**: defer it (no fix, no resolve, no reply),
-whatever the first comment's author was. A human replying in a bot thread has
-joined the conversation, and responses to humans always come from the PR
-author. If you can't confidently classify a comment, treat it as human.
+in it — the thread is **human**, whatever the first comment's author was.
+Triage it with the same judgement as a bot thread, and reply with the
+automated-comment header. Two rules differ: resolve it only when your reply
+names the commit that made the change the person asked for, and leave it open
+for them when you decline, disagree, or answer a question. Defer it only when
+it needs a decision from the PR author. If you can't confidently classify a
+comment, treat it as human.
 
 For each returned thread where `body_head` contains
 `🤖 Automated comment by **QA Swarm**` and thread id is not in
 `deferred_threads`:
 
-First apply the human-participation gate above — a qa-swarm thread a human has
-replied in is deferred, untouched. Otherwise classify the thread body:
+When a human has replied in a qa-swarm thread, read their reply first: it can
+change what the fix should be, and the human rules above decide whether the
+thread is resolved. Classify the thread body:
 
 - **Actionable & clear** — concrete single-file fix, severity HIGH or
   CRITICAL (convergent findings count as higher confidence), scope tight and
@@ -219,7 +218,7 @@ Handle each class:
   as `promoted`, not `deferred`). Only a genuine stop-and-ask adds the thread
   id to `deferred_threads`, unresolved, included in the end-of-run report.
 
-To resolve an all-bot thread, write a concise reply first. Begin every reply with this header:
+Before resolving any thread, write a concise reply. Begin every reply with this header:
 
 ```markdown
 > [!NOTE]
@@ -284,16 +283,16 @@ whole thread human* in Step 3):
   deferring, exactly as in Step 3 — promoted cases get fixed and resolved,
   only genuine stop-and-ask cases go to `deferred_threads`. Reply before resolving, as in Step 3, for other bots' threads too.
 - **Human** — any participant is a real person, whether they opened the thread
-  or replied in it. **Never auto-fix, auto-resolve, or reply** — they want a
-  response or a decision from the author, not a silent edit and not a bot
-  reply. Add it to `deferred_threads` and surface it in the report as
-  human-participated. (Standalone, you may offer a trivial, obviously-correct
-  fix via `AskUserQuestion` — but even an approved fix gets no reply and no
-  resolve: push the fix, leave the thread open, and report "fixed in <sha>,
-  thread left open for your reply". As a `pr-shepherd` sub-step, just defer.)
+  or replied in it. Apply the same judgement rules, and never act silently:
+  every fix or decline gets a reply with the automated-comment header. Resolve
+  only after a reply that names the commit making the requested change. When
+  you decline, disagree, or answer a question, reply with the reason and leave
+  the thread open for the reviewer. Add it to `deferred_threads` only when it
+  needs a decision from the PR author, and say in the report what that
+  decision is.
 
-If you can't confidently place a participant, treat them as human and **defer
-rather than ignore** — a surfaced thread is recoverable, a dropped one is not.
+If you can't confidently place a participant, treat them as human — a thread
+left open is recoverable, a wrongly resolved one is not.
 
 > A stamphog "approval dismissed" comment is a protocol signal, not a review
 > thread — ignore it (don't reply, resolve, or treat it as actionable). Triage
@@ -328,7 +327,7 @@ small wait.
 `promoted` is the count of ambiguous threads the `paul-pair` gate resolved
 (just-do-it or recommend-and-ask) instead of deferring — see *Judgement rules
 for auto-actioning a comment*. Break `deferred` down by author, e.g.
-`deferred=5 (3 ambiguous bot, 2 human)`. The counts must **reconcile**: every
+`deferred=5 (3 ambiguous bot, 2 need the author's decision)`. The counts must **reconcile**: every
 unresolved non-outdated thread you fetched ends as resolved, actioned,
 promoted, or deferred — never seen-but-unhandled. List each deferred thread's
 author, `file:line`, and a one-line reason under the summary, and each
@@ -394,15 +393,13 @@ and apply its autonomy ladder to the thread's suggested change:
   or it's genuinely unclear which outcome is better. This is the only outcome
   that still adds the thread to `deferred_threads`, unresolved.
 
-This gate applies to ambiguous **qa-swarm and bot** threads only (Steps 3-4).
-It never applies to the human-participated bucket — those are always deferred,
-never auto-fixed, regardless of how trivial the change looks; that rule
-protects the human review conversation, which is a different concern from
-judging a fix's difficulty.
+This gate applies to ambiguous threads of every kind (Steps 3-4). On a human
+thread, a recommend-and-ask fix stays open after the reply, so the reviewer can
+redirect it.
 
-**Invariant: an all-bot thread is resolved only after a visible disposition reply has been posted successfully.** The only threads left open
-are genuine stop-and-ask (paul-pair-confirmed) and anything with human
-participation. When in doubt about whether a fix is safe to apply at all,
+**Invariant: a thread is resolved only after a visible disposition reply has been posted successfully.** The only threads left open
+are genuine stop-and-ask (paul-pair-confirmed) and human threads whose reply
+the reviewer should answer. When in doubt about whether a fix is safe to apply at all,
 that doubt itself is the stop-and-ask signal — a nagging status line is
 cheaper than a wrong push.
 
