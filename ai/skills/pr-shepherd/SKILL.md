@@ -193,7 +193,7 @@ top. Run Steps 2 to 4 for one layer at a time, bottom first.
 **Fast path.** On a re-invocation with carried state, if `H0` == the previous
 HEAD *and* `updatedAt` == `last_updated_at` *and* `stamphog` is present *and* `bot_reviews_pending` is false, query
 `gh pr checks` and read the shared CI report as in `ci-shepherd` Step 3. Skip only
-when no check fails and no report warning needs work. Then narrate `[shepherd]
+when no check fails and every CI report section that is not ✅ is fixed or explained in the PR body. Then narrate `[shepherd]
 step 1 — no change since <short_sha>, stamphog present, no CI or report work —
 skipping iteration`, print the state line, and exit. Otherwise narrate that CI or
 its report needs work and continue. CI status and report changes may not advance
@@ -438,7 +438,7 @@ refuses, it removes the label, so a re-add made while it runs is lost. Poll
 114947 a re-add 9 seconds before the push run finished was lost, and the label
 had to go on a third time.
 
-When stamphog refuses because no independent review covers the current head, check PostHog Review before you escalate: `call review-hog-reviews-pr-status {"pr_url": "<url>"}`. It does not always run on later pushes, and stamphog reads its report directly, including a zero-finding turn that never posts to GitHub (`turn_published: false`). When `latest_review.head_sha` is not the current HEAD, request one with `call review-hog-reviews-trigger {"pr_url": "<url>", "run_mode": "flash"}` (Standard; it never resolves, so it pushes nothing; send `review_only` once the PR has a Deep review). Poll `review-hog-reviews-pr-status` with the returned `requested_at`, `head_sha` and `run_mode` about a minute apart, inline as in Step 2d, until `request_outcome.status` is not `pending`, then re-add the label once.
+When stamphog refuses because no independent review covers the current head, check PostHog Review before you escalate: `call code-review-reviews-pr-status {"pr_url": "<url>"}`. It does not always run on later pushes, and stamphog reads its report directly, including a zero-finding turn that never posts to GitHub (`turn_published: false`). When `latest_review.head_sha` is not the current HEAD, request one with `call code-review-reviews-trigger {"pr_url": "<url>", "run_mode": "flash"}` (Standard; it never resolves, so it pushes nothing; send `review_only` once the PR has a Deep review). Poll `code-review-reviews-pr-status` with the returned `requested_at`, `head_sha` and `run_mode` about a minute apart, inline as in Step 2d, until `request_outcome.status` is not `pending`, then re-add the label once. Before you do, check whether stamphog already posted a verdict for the current HEAD. If it did, it does not review that SHA again: it removes the label within seconds and posts nothing. Do not cycle the label. Report that the PR needs a human approval or a new commit.
 
 **Read the verdict** unconditionally at the end of Step 4 — even when the apply
 was skipped — in **one** call that also re-reads `updatedAt` for Step 5. The
@@ -456,12 +456,20 @@ is independent of CI; stamphog evaluates in parallel.
 ### Step 5: Iteration summary and hand-back
 
 Print the iteration summary and the state line — formats in
-`references/summary-format.md`. Then hand back. For hands-off cadence, wrap this
+`references/summary-format.md`. Then end the hand-back with a PR status table:
+load `summarizing-pr-status` from the skill store (`call skill-get
+{"skill_name": "summarizing-pr-status"}`) and follow it for this PR. In a stack,
+cover every layer. When one session coordinates several PRs
+(`references/multi-pr.md`), cover all of them. It reads GitHub fresh, so it
+catches threads, checks, and pushes that landed while this iteration ran. That
+table is the last thing you print. When Step 6 runs, the table comes after the
+reflection. Then hand back. For hands-off cadence, wrap this
 skill in `/loop` (e.g. `/loop 5m /pr-shepherd <pr>`).
 
 ### Step 6: Reflect on this skill — terminal conditions only
 
-At a terminal condition only, after Step 5's summary and before handing back.
+At a terminal condition only, after Step 5's summary and state line, and before
+the PR status table that ends the hand-back.
 Not on an ordinary hand-back between iterations — this is a whole-PR
 retrospective, not a per-round one.
 
@@ -505,8 +513,8 @@ history says why.
 Stop cleanly and print the final summary when **any** of:
 
 - PR is `MERGED` or `CLOSED`.
-- `stamphog` is applied for the current SHA (or skipped under the Step 4 rule), CI has no failed checks or
-  CI-report warnings needing an autonomous repair, `bot_reviews_pending` is
+- `stamphog` is applied for the current SHA (or skipped under the Step 4 rule), CI has no failed checks,
+  every CI report section that is not ✅ is fixed or explained in the PR body, `bot_reviews_pending` is
   false, no new bot threads since last iteration, and the only unresolved threads are in `deferred_threads`.
 - The user interrupts.
 

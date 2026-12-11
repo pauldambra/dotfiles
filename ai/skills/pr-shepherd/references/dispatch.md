@@ -149,7 +149,12 @@ normal file-change result when needed.
   `gh pr checks` or `gh pr view --json mergeable` at all. It substituted local
   `mypy`, `ruff`, and pytest runs, then returned `ci` as an array of stage
   objects and `base_update.status: "not_attempted"`, and the caller had to redo
-  the whole CI read. Reissue at the next model up rather than accepting it.
+  the whole CI read. Reissue at the next model up rather than accepting it. A `ci.report.warnings` entry marked unresolved or "not investigated" also means the runner skipped a step: each warning needs a PR-caused verdict from the Δ vs base and an action. Redo it on the next model up, or do it inline when the report is short.
+  A well-formed result can still be wrong. Before you trust its counts, run one
+  `gh pr checks <pr_number>` count and read the CI report comment yourself. On PR
+  140035 a runner reported 0 failing checks and missed a failing check and two
+  report warnings, so the CI read ran twice. A check that failed only because a
+  newer run on the same commit replaced its run is not a real failure.
 - **simplify wrapper:** "Do not invoke the `simplify` skill or spawn any agent.
   Review the diff at `<diff_path>` (base `<base>` to current HEAD) on PR
   `<pr_number>` in `<owner>/<repo>` yourself, in your own turn, for four things:
@@ -179,8 +184,12 @@ rejecting. Do not reject it inline. On PR 117566 the loop turned down a
 simplify reuse suggestion without a validator, and a human reviewer then asked
 for the same reuse.
 
-If it accepts, re-dispatch the original sub-skill with the accepted request and
-permission to apply only that change. If it rejects, leave the code unchanged.
+If it accepts, apply the accepted change inline when its files are already in
+this loop's context and cheap checks can prove it. Otherwise resume the runner
+that returned the request, when the harness can resume it, since it still holds
+those files; dispatch a fresh runner only as a last resort, with permission to
+apply only that change. On PR 140034 a fresh runner re-read every file the first
+runner had read, only to apply one accepted change. If it rejects, leave the code unchanged.
 If it needs more evidence, gather the evidence or move up one model. Do not apply
 or push a risky fix until a validator accepts it and the available checks pass. A
 pending `validation_request` means the quality-loop round is not dry.
