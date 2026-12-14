@@ -143,8 +143,8 @@ The mechanical work lives in the sub-skills; this skill owns the decisions.
   qa-swarm, then review-triage, then simplify. `ci-shepherd` starts from the
   quality loop's *final* HEAD.
 - This skill owns Step 1, round control, the stamphog step, the summary, and the
-  only `AskUserQuestion` paths (no PR found in Step 1; qa-swarm-skip confirm in
-  Step 2, round 1 only). Runners **never** call `AskUserQuestion`.
+  only `AskUserQuestion` paths (public-repo move and no PR found in Step 1;
+  qa-swarm-skip confirm in Step 2, round 1 only). Runners **never** call `AskUserQuestion`.
 
 **HEAD-SHA threading.** Every round can move HEAD and the stamphog "apply once
 per SHA" gate keys off it, so thread HEAD forward and stamp the *final* one:
@@ -179,6 +179,25 @@ gh pr view --json number,url,headRefName,baseRefName,headRefOid,state,isDraft,is
 Record: PR number, owner/repo, base branch, HEAD SHA (`H0`), state, draft state, fork state,
 `updatedAt`, label names. If state is `MERGED` or `CLOSED`, **terminate** with a
 final status.
+
+**Public repo check.** PostHog work now lands in `PostHog/posthog-private`. If
+owner/repo is `PostHog/posthog`, stop before any other step and ask the user
+(`AskUserQuestion`) whether the first step is to move the PR to
+`PostHog/posthog-private`. Ask once per PR, or once for a whole stack. Do not
+assume the answer and do not carry it over from another PR.
+
+- **Move it:** fetch the head with `git fetch https://github.com/PostHog/posthog.git
+  pull/<n>/head:<headRefName>`. Push that branch to the private origin. Check
+  first that `git remote get-url --push origin` names `posthog-private`. Then open
+  the PR with `gh pr create --repo PostHog/posthog-private --base <base> --head
+  <headRefName>`, reusing the title and body. Comment on the public PR with the
+  new link, then close it. For a stack, move the layers bottom first, so each
+  layer's base branch exists in the private repo. Shepherd the new private PR from
+  here, with fresh state: no labels, reviews or threads carry over.
+- **Keep it public:** carry on with this PR as it is.
+
+Narrate `[shepherd] step 1 — public PR, moved to <new url>` or `[shepherd] step 1
+— public PR, kept public at the user's request`.
 
 **Stack check.** Find out if the PR is a layer in a stack. Its base is another
 open PR's branch when `gh pr list --repo <owner>/<repo> --head <base> --state
