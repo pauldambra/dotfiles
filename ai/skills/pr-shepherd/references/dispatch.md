@@ -184,6 +184,13 @@ rejecting. Do not reject it inline. On PR 117566 the loop turned down a
 simplify reuse suggestion without a validator, and a human reviewer then asked
 for the same reuse.
 
+One exception: reject inline when both of these hold.
+
+- The runner that raised the request recommends against it.
+- The change would add or edit files outside the PR's changed set, such as a new shared action or helper.
+
+That change is out of scope for this PR whatever a validator says. Name it in the iteration summary as a possible follow-up, so a reviewer can still ask for it. On PR 3399 an Opus validator spent about 105k tokens to agree with a simplify runner that had advised against its own composite-action idea.
+
 If it accepts, apply the accepted change inline when its files are already in
 this loop's context and cheap checks can prove it. Otherwise resume the runner
 that returned the request, when the harness can resume it, since it still holds
