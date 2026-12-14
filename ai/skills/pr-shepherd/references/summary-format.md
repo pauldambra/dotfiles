@@ -1,43 +1,36 @@
-# Step 5 output formats
+# Hand-back
 
-Fetch this when you reach Step 5.
-
-## Iteration summary
-
-```
-[shepherd] iter done - sha=<short_sha> models=<qa:model,triage:model,simplify:model,ci:model,validators:[model,...]> qa-swarm=<ran|skip> cross-review=<claude|codex|skip|unavailable|inconclusive> rounds=<n> resolved=<n> actioned=<n> promoted=<n> simplify=<changed n files|clean> deferred=<n> ci=<pass=N pending=N fail=N> ci-repair=<committed|none|blocked> rerun=<n> stamphog=<applied|already|skipped> verdict=<approved|changes|dismissed|pending> stopped=<converged|round-cap>
+```text
+[shepherd] iter done - sha=<short_sha> models=<qa:model,triage:model,simplify:model,ci:model,validators:[model,...]> qa-swarm=<ran|skip> cross-review=<claude|codex|skip|unavailable|inconclusive> rounds=<n> resolved=<n> actioned=<n> promoted=<n> simplify=<changed n files|clean> deferred=<n> ci=<pass=N pending=N fail=N> ci-repair=<committed|none|blocked> rerun=<n> stamphog=<applied|already|skipped> verdict=<approved|changes|dismissed|pending> stopped=<converged|round-cap|waiting-bots|interrupted>
 ```
 
-`models` records the model used for each sub-skill and each validation. `rounds`
-is how many quality-loop rounds ran this iteration (1-4). `resolved` /
-`actioned` / `promoted` / `deferred` are summed across all rounds. CI counts are
-the snapshot observed before any repair push. `stopped` says why the quality loop
-ended.
+Sum actions across rounds. Count each new deferral once. Include file and line
+with reasons, root causes, validation, reruns, coverage gaps, classified CI
+failures, writing findings or unavailable writing checks, and any refusal. Mark unknowns explicitly.
 
-If there are deferred threads, print their `file:line` and one-line reason under
-the status line. Summarize fixed root causes and validation, queued reruns, and
-unresolved CI failures with their classifications. If stamphog requested changes
-or dismissed, print its one-line reason.
+Print one resumable line per PR. Use full SHAs and UTC timestamps. Keep
+`last_updated_at` from the post-action verdict read. Never advance the
+baseline to an unexpected or unverified revision.
 
-## State line
-
-Print this so the next caller (the user, or `/loop`) can re-supply it:
-
-```
-[shepherd] state — qa_swarm_marker_sha=<sha|null> cross_review=<cli:sha:risk:outcome|null> simplify_marker_sha=<sha|null> stamphog_applied_for_sha=<sha|null> deferred_threads=[<id>,...] last_updated_at=<iso8601|null>
+```text
+[shepherd] state — repo=<owner/repo> pr=<n> head_sha=<sha> last_updated_at=<time> qa_swarm_marker_sha=<sha> sdk_marker_sha=<sha> simplify_marker_sha=<sha> cross_review=<cli:sha:risk:outcome> deferred_threads=[] ready_at=<time> bot_reviews_pending=false expected_bots={} silent_polls=0 stamphog_applied_for_sha=<sha> denied_paths=[] review_request=<requested_at:head_sha:run_mode> pending_work=[]
 ```
 
-Set `last_updated_at` from the `updatedAt` returned by Step 4's combined verdict
-read — it runs after your actions, so the next fast-path check compares against a
-post-action baseline. No separate re-read is needed.
+## Terminal only
 
-## Final summary (terminal conditions only)
+Include commits with SHAs and messages, resolved threads grouped by fixed
+or nit with reason or fix SHA and reply URL, deferrals, final CI, verdict,
+label and merge state. Check for missing replies before claiming resolution.
 
-When the loop stops for good, list:
+Reflect once from existing context only. Look for missing coverage, costly
+models, nonconvergence, duplicate work, misleading instructions, needless
+deferrals or reverted actions. If none, say `[shepherd] reflect — nothing to change`.
+Otherwise name the incident, instruction and smallest preventive edit.
+Offer to publish only with approval. Use `skill-update` with current
+`base_version`, `edits` or `file_edits` and evidence in `version_description`.
+Change one behaviour per version.
 
-- commits pushed (with short SHAs and messages),
-- threads resolved (count, grouped by "fixed" / "nit", each with the reason or
-  commit SHA, and the URL of the reply that explains it in the thread). A
-  resolved thread with no reply is a defect: reply in it before you hand back,
-- threads deferred (with file:line and one-line reason each),
-- final CI state, stamphog verdict, label state, and PR merge state.
+## Last output
+
+Load `summarizing-pr-status` via `skill-get` and finish with its fresh status
+table for all PRs. Place this after any reflection.

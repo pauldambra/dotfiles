@@ -12,7 +12,7 @@ siblings.
 - **Author:** an agent that writes code and opens PRs. It sends each PR link to
   the coordinator the moment the PR opens, then goes on with its next change. It
   does not shepherd its own PR, because that is the tail of the session that
-  wrote the code (see "Where to run this").
+  wrote the code (see SKILL.md).
 - **Shepherd:** one top-level agent per PR, dispatched by the coordinator as soon
   as the link arrives. It runs this skill on that PR only.
 
@@ -68,7 +68,7 @@ baseline). After each merge:
    shepherd to rebase and to take shared values (budgets, baselines) from a new
    measurement, not from either side of the conflict.
 3. A sibling in the merge queue is never rebased or force-pushed. If the queue
-   drops it for a conflict, rebase it, then enqueue it again.
+   drops it for a conflict, rebase it, then enqueue it again only if authorised.
 
 ## Stalls and lost tools
 
@@ -80,5 +80,5 @@ When an agent stalls or the host stops answering tool calls:
 - Resume the same agent with a message that names its worktree, its next step
   and the new master state. Do not start a new agent on the same PR while the old
   one may still push.
-- Run builds and long waits in the background with a timeout. Many agents that
+- Bound concurrent builds and waits. Keep shepherd polling inline. Many agents that
   build at the same time can starve the machine.
