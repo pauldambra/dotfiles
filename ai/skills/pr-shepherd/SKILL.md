@@ -160,9 +160,10 @@ Evaluate fresh remote CI next iteration.
 
 ## 4. Approval
 
-Before any stamphog checks, inspect the final patch for added or changed
-user-facing text, including strings in code, errors, notifications, docs,
-release notes and marketing copy. If present, follow `references/writing.md`.
+Before any stamphog checks, follow `references/writing.md` to review the
+current PR title and description, even on code-only PRs. Include added or
+changed user-facing text in the final patch, including strings in code,
+errors, notifications, docs, release notes and marketing copy.
 Report suggestions only. Leave edits to the author.
 
 Check workflow contents under `.github/workflows` for stamphog. If absent,
