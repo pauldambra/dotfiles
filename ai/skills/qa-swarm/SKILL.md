@@ -114,9 +114,8 @@ unavailable — the router won't be able to delegate to it.
 
 ### Step 3: Cost-aware review — router pass, then conditional delegation
 
-Review is the reasoning-heavy, expensive part of the loop. The previous fixed
-split (fable for qa-team/security, opus for paul/xp — always four agents) was
-sharp but costly. The new default is **cheap-first**: a single router reviewer
+Review is the reasoning-heavy, expensive part of the loop. The default is
+**cheap-first**: a single router reviewer
 does the first pass on the cheapest available model, then delegates to a
 stronger model only for the parts it judges complex or dangerous. Running the
 review more than once with different models is explicitly fine when it lowers
@@ -130,11 +129,11 @@ Follows `pr-shepherd`'s model policy — cheapest first, then validate.
 **Resolve the ladder against the models this harness actually accepts for an
 `Agent` before you pin any of them.** The names below are the PostHog Desktop
 ladder. A cloud task on the Claude runtime has `sonnet` → `opus` →
-`fable` instead (`opus` means Opus 5.5, `claude-opus-5-5`, and `sonnet` means
-Sonnet 5, `claude-sonnet-5`; pass the full ID when the harness takes one) — start on `sonnet` and escalate only when evidence needs it,
+`fable` instead (`opus` and `sonnet` mean the current Opus and Sonnet; pass the
+full ID when the harness takes one) — start on `sonnet` and escalate only when evidence needs it,
 never on `haiku`: haiku runners skipped real steps often enough that reruns
-cost more than they saved. Opus 5.5 is $4/$20 per MTok versus Sonnet 5's
-$2/$10, so opus costs 2x sonnet, not the same. `gpt-sol` and `kimi` do not
+cost more than they saved. Opus costs about 2x Sonnet per token (Opus 5.5
+$4/$20 per MTok, Sonnet 5.5 $2/$10), not the same. `gpt-sol` and `kimi` do not
 exist there at all — pinning
 one fails, and the *Graceful degradation* note at the end of this skill cannot
 rescue it, because its own fallback is `kimi` too. When the caller passes a

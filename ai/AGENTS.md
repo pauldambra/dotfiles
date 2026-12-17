@@ -58,11 +58,19 @@ The work of software engineering is to keep the software buildable, workable, ma
 
 Prefer completing straightforward work in the primary agent. Delegate only independent work where parallelism outweighs the additional context and coordination cost.
 
-# tests
+# PostHog
+
+## PostHog repository
+
+All PostHog work happens in `PostHog/posthog-private`: branches, pushes, PRs, the merge queue, and `gh` calls (`--repo PostHog/posthog-private`). `PostHog/posthog` is the public copy; never push a branch or open a PR there. Before the first push of a branch, check that `git remote get-url origin` and `git remote get-url --push --all origin` each name `PostHog/posthog-private`.
+
+Code is copied from the private repo to `PostHog/posthog` from time to time, and some code may be stripped out first. Treat anything you merge as likely to become public: keep incident details, internal deliberations, customer details and scale numbers out of code, comments, commit messages and PR titles.
 
 ## Local PostHog development
 
 On my Mac, Docker services and databases run in a PostHog devbox. Before running database-backed tests, migrations, Docker, or the full application stack, read the repository's `setting-up-devbox` skill and use a devbox assigned to the current worktree. Do not install or start local Docker or database servers as a workaround. Local editing, linting, type checks, and tests that need no services can run locally. A missing local database is a reason to use the devbox, not to leave validation unfinished.
+
+# tests
 
 i prefer TDD
 
@@ -74,7 +82,7 @@ tests are about protecting future changes as much as validating the current chan
 * will i know it does it when i am finished?
 * will i know it still does it tomorrow?
 
-IMPORTANT: prefer parameterized tests
+prefer parameterized tests for variations of one behavior, so each new case is one row, not one more test.
 
 # comments
 
@@ -87,7 +95,7 @@ comments are visual noise when they only duplicate information that is present i
 
 often applying the simplicity rules removes them
 
-NOTE: never remove comments that are already present in the code, only edit comments you have added
+keep comments that are already in the code. only remove one when your change makes it wrong.
 
 # code formatting in chat
 
