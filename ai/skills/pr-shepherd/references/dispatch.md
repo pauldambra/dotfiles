@@ -9,7 +9,7 @@ Enumerate supported models when possible. Use the cheapest available in order:
 
 If the runtime is unknown, try the first Desktop alias and fall back to the
 cloud ladder on rejection. On known Desktop try the next Desktop alias.
-Use `claude-opus-5-5` and `claude-sonnet-5` when full IDs are required.
+Use `claude-opus-5-5` and `claude-sonnet-5-5` when full IDs are required.
 Keep the coordinator on its session model. Pass the ladder to all runners
 and override qa-swarm's defaults. Record actual models. If no cheaper runner
 is available, apply `degradation.md` before starting rounds.
