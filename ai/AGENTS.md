@@ -62,7 +62,7 @@ Prefer completing straightforward work in the primary agent. Delegate only indep
 
 ## PostHog repository
 
-All PostHog work happens in `PostHog/posthog-private`: branches, pushes, PRs, the merge queue, and `gh` calls (`--repo PostHog/posthog-private`). `PostHog/posthog` is the public copy; never push a branch or open a PR there. Before the first push of a branch, check that `git remote get-url origin` and `git remote get-url --push --all origin` each name `PostHog/posthog-private`.
+All PostHog work happens in `PostHog/posthog-private`: branches, pushes, PRs, issues, the merge queue, and `gh` calls (`--repo PostHog/posthog-private`). `PostHog/posthog` is the public copy; never push a branch, open a PR, or open or comment on an issue there unless I name the public repo. Before the first push of a branch, check that `git remote get-url origin` and `git remote get-url --push --all origin` each name `PostHog/posthog-private`.
 
 Code is copied from the private repo to `PostHog/posthog` from time to time, and some code may be stripped out first. Treat anything you merge as likely to become public: keep incident details, internal deliberations, customer details and scale numbers out of code, comments, commit messages and PR titles.
 
