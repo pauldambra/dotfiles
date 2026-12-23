@@ -3,7 +3,6 @@
 * never open github issues without explicit confirmation
 * any comment made or message posted on my behalf (e.g. on GitHub) must always have a prefix making clear it is from a robot
   * except a bot command that only works as the first text of a comment (e.g. `/trunk merge`, `@posthog review`). post the bare command and nothing else
-* write as if the reader has a reading age of around 12 years old. simplicity and clarity are important
 * before asking me a question, run the paul-pair skill to decide whether to act, recommend-and-ask, or stop-and-ask
 
 # Approach to work
