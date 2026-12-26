@@ -6,7 +6,7 @@ description: Shepherd a PR through review, simplification, CI repair and stampho
 # PR Shepherd
 
 Run one iteration per invocation. Hand back between iterations. Only wait for
-the bounded checks below. For repeated runs use `/loop 5m /pr-shepherd <pr>`.
+the bounded checks below. For CI alone, see [Waiting for CI](#waiting-for-ci).
 Prefer a fresh session. If this session wrote the change, offer a fresh session
 or a top-level shepherd agent to avoid carrying implementation context.
 
@@ -182,3 +182,21 @@ CI and report meet the fast-path checks for that revision, no bots, validation,
 review requests or other work are pending, no new bot threads arrived since last iteration and
 only known deferrals remain. If evidence is incomplete, hand back for another
 iteration. A round cap alone never ends shepherding.
+
+### Waiting for CI
+
+If the user wants continued monitoring and only CI is pending, use the
+[example script](scripts/wait-for-ci.sh) once after hand-back. Run it from
+the skill directory with the last completed baseline from `[shepherd] state`.
+
+```bash
+bash scripts/wait-for-ci.sh "$repo" "$pr" "$head_sha" "$last_updated_at"
+```
+
+Use a shell that notifies on completion. Otherwise hand back the populated
+command. The script uses Bash and authenticated `gh` on any machine. It
+checks once a minute for up to 30 minutes. Don't wake an agent to poll it.
+
+On exit, resume with the hand-back state. Treat the result as a hint only.
+PR timestamps can miss edits. Refresh HEAD, checks, the CI report and
+reviews as usual before acting. Never advance the baseline from the script.
