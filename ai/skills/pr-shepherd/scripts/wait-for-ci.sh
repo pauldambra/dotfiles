@@ -9,24 +9,20 @@ fi
 
 for ((poll=0; poll<=30; poll++)); do
     if ((poll)); then sleep 60; fi
+    buckets=$(gh pr checks "$2" -R "$1" --json bucket --jq '.[].bucket' 2>/dev/null) || {
+        if [[ $? != 8 && -z $buckets ]]; then
+            echo "Cannot read checks for $1#$2" >&2
+            exit 1
+        fi
+    }
     snapshot=$(gh pr view "$2" -R "$1" \
-        --json headRefOid,updatedAt,state,isDraft,mergeable,reviewDecision,statusCheckRollup \
+        --json headRefOid,updatedAt,state,isDraft,mergeable,reviewDecision \
         --jq '
-        [.statusCheckRollup[]? |
-            if .__typename == "StatusContext" then .state
-            elif .__typename != "CheckRun" then "UNKNOWN"
-            elif .status == "COMPLETED" then .conclusion
-            else .status end] as $checks |
-        ($checks - ["SUCCESS","NEUTRAL","SKIPPED"]) as $remaining |
         [.headRefOid, .updatedAt,
             if .state != "OPEN" then "PR closed or merged"
             elif .isDraft then "draft"
             elif .mergeable == "CONFLICTING" then "merge conflict"
             elif .reviewDecision == "CHANGES_REQUESTED" then "changes requested"
-            elif ($checks | length) == 0 then "no checks visible"
-            elif ($remaining | length) == 0 then "checks settled"
-            elif ($remaining - ["PENDING","IN_PROGRESS","QUEUED","WAITING","REQUESTED"]) != []
-                then "failed, cancelled or unknown check"
             else "pending" end] | join("|")' 2>/dev/null) || {
         echo "Cannot read $1#$2. Run gh pr view manually to diagnose." >&2
         exit 1
@@ -39,6 +35,12 @@ for ((poll=0; poll<=30; poll++)); do
     fi
     if [[ $head != "$3" ]]; then reason="HEAD changed"
     elif [[ $reason == pending && $updated != "$4" ]]; then reason="PR updated"
+    fi
+    if [[ $reason == pending ]]; then
+        if [[ -z $buckets ]]; then reason="no checks visible"
+        elif grep -qvE '^(pass|skipping|pending)$' <<< "$buckets"; then reason="failed, cancelled or unknown check"
+        elif ! grep -qx pending <<< "$buckets"; then reason="checks settled"
+        fi
     fi
     if [[ $reason != pending ]]; then break; fi
 done
