@@ -7,7 +7,7 @@ description: Shepherd a PR through review, simplification, CI repair and stampho
 
 Run one iteration per invocation. Hand back between iterations. Only wait for
 the bounded checks below. For CI alone, see [Waiting for CI](#waiting-for-ci).
-Prefer a fresh session. If this session wrote the change, offer a fresh session
+If this session wrote the change, offer a fresh session
 or a top-level shepherd agent to avoid carrying implementation context.
 
 ## Operating rules
@@ -34,9 +34,14 @@ or a top-level shepherd agent to avoid carrying implementation context.
 
 ## State
 
-Carry state via `$ARGUMENTS` or conversation, keyed by repo and PR, never on
-disk. The coordinator owns state. See `references/summary-format.md` for the
-wire format. Default unknown values to null, collections to empty and flags to false.
+The coordinator passes the latest `[shepherd] state` line per repo and PR via
+`$ARGUMENTS` or conversation at every hand-back. Use `references/summary-format.md`.
+Default unknown values to null, collections to empty and flags to false.
+
+For local recovery, optionally save just that line in a private Markdown file
+outside the worktree. Never commit it. Carry the line itself across machines.
+Treat restored state as a hint. If it is missing or inconsistent, re-establish
+the baseline from GitHub and repeat any unverified work.
 
 - `head_sha` and `last_updated_at` describe the last completed baseline.
 - `qa_swarm_marker_sha`, `sdk_marker_sha` and `simplify_marker_sha` track
@@ -73,7 +78,10 @@ gh pr view "${pr}" --json number,url,headRefName,baseRefName,headRefOid,state,is
   Bypass the fast path if bot reviews were pending at entry.
 
 **Fast path.** Only skip a returning PR when HEAD and updatedAt match state,
-stamphog is present, no bot reviews are pending and neither `review_request` nor `pending_work` remains.
+Stamphog has a valid `APPROVED` review on the current HEAD, no bot reviews
+are pending and neither `review_request` nor `pending_work` remains.
+The `stamphog` label only requests review. Approval counts without it.
+Never require or re-add the label to confirm an approval.
 First check `gh pr checks` and the shared CI report (ci-shepherd Step 3).
 Require no failures and every non-green section fixed or explained in the PR
 body. If confirmed, narrate the skip, print state and exit. Otherwise continue.
@@ -197,6 +205,13 @@ Use a shell that notifies on completion. Otherwise hand back the populated
 command. The script uses Bash and authenticated `gh` on any machine. It
 checks once a minute for up to 30 minutes. Don't wake an agent to poll it.
 
-On exit, resume with the hand-back state. Treat the result as a hint only.
-PR timestamps can miss edits. Refresh HEAD, checks, the CI report and
-reviews as usual before acting. Never advance the baseline from the script.
+Resume in the current session by default, including after a 30-minute wait.
+After roughly 45 minutes since the last agent turn with a large history
+(around 85k tokens or more), prefer a fresh session. Switch sooner when
+near the context limit or moving machines.
+
+For a fresh session, pass the hand-back line and outstanding instructions.
+If the host cannot switch, give the user that hand-back for manual resumption.
+In either session, restart at step 1. Refresh HEAD, checks, the CI report,
+reviews and threads before acting. Timestamps can miss edits. Never advance
+the baseline from the script or infer merge permission from saved state.

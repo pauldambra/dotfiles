@@ -4,6 +4,11 @@ Read current workflow, reviews, labels, draft flag and headRefOid before
 acting. Match reviews to their author, commit and submission time. Do not
 infer a human approval from an automated verdict alone.
 
+The `stamphog` label requests review. Its absence after approval needs no
+action. Count only a current, undismissed `APPROVED` review by Stamphog on
+the exact HEAD. Check for a later superseding verdict. A label or a saved
+application marker alone never proves approval.
+
 Discard `review_request` on HEAD change. Resume a matching pending request
 under recovery before deciding whether to trigger anything. Clear it on
 completion. Keep failures visible in the summary.

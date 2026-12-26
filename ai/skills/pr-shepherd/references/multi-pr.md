@@ -21,9 +21,9 @@ its author to finish a batch waits for review and CI with nobody watching.
 
 ## The ledger
 
-Keep one ledger file per goal, for example `/tmp/<goal>-ledger.md`. A file
-survives context compaction, agent stalls and a lost host. Conversation memory
-does not.
+Keep one private ledger per goal outside the worktree. It helps with local
+recovery. When changing hosts, pass the current rows and each PR's latest
+`[shepherd] state` line through the conversation. Local files stay behind.
 
 One row per PR:
 
