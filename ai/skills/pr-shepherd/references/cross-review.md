@@ -26,6 +26,11 @@ material permitted for that provider. Omit secrets and prior verdicts. Start wit
 > concrete regressions with file:line, triggering input, impact and a test
 > that would expose each, or say none found. Flag missing evidence.
 
+For broad mechanical diffs (>500 files or hitting platform scale limits),
+include the PR goal, file count, 3–5 representative hunks, and ask whether a
+centralized fix (ambient `.d.ts`, config, wrapper, or new-code-only guard)
+replaces the mass edit at lower conflict and churn cost.
+
 Record the CLI, SHA, risk and result in `cross_review`. If unavailable, blocked,
 timed out or inconclusive, report the gap and continue normal review. Never
 count a failed attempt as clean. Verify findings against the current head,

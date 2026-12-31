@@ -118,6 +118,13 @@ without approval.
 Decide once per PR whether an independent model could challenge a specific
 risky assumption, even if QA already ran. Prefer it for hard-to-detect risks
 with shared model ancestry. Skip routine or independently covered changes.
+Broad mechanical diffs (>500 files in one PR or stack) and diffs that hit
+platform scale limits (GitHub's 3,000-file API cap, `E2BIG` on changed-file
+lists) are never routine: do not skip `cross-review` on "low runtime risk"
+alone. Challenge whether a centralized fix (ambient `.d.ts`, config, wrapper,
+or new-code-only lint rule) replaces the mass edit; if one exists and the PR
+body does not justify rejecting it, stop before marking ready or applying
+`stamphog` and surface the trade-off as `needs-human`.
 Give a one-line reason and revisit only on material risk changes. If warranted,
 read `references/cross-review.md` first. Local subscription only. This optional
 pass never replaces QA, required validation or tests.
@@ -160,7 +167,10 @@ reviews are pending.
 
 Dispatch `ci-shepherd` on the quality loop's final HEAD. Read
 `references/ci.md` for the brief and result checks. Diagnose failures and
-exhaust safe repairs and reruns before hand-back. If the queue removed the
+exhaust safe repairs and reruns before hand-back. If a failure comes from a
+scale limit (3,000-file API cap, `E2BIG` on changed-file lists), run the
+broad-diff centralized-alternative check before splitting layers or patching
+CI plumbing. If the queue removed the
 PR, read Trunk's failure and run that test locally even on green PR checks.
 Report base conflicts and continue to approval. Record the returned HEAD,
 repair and report warnings. Mark counts as pre-repair when HEAD changed.

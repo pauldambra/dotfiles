@@ -20,6 +20,7 @@ Use the first matching case. Recheck HEAD before every label mutation.
 | HEAD moved | Stop and re-baseline next iteration. |
 | Draft | Use `pr-setup.md` to mark ready and track bots, then reassess. |
 | Human approval still valid, or size refusal | Skip application and report why. |
+| Broad mechanical diff (>500 files) with unweighed centralized alternative | Skip application; require the PR body to justify rejecting a centralized fix or raise as `needs-human`. |
 | Deny-list refusal | Record sorted changed paths in `denied_paths` and name the required reviewer. Retry only on changed paths. If prior paths are unknown, compare against the refused commit or defer. |
 | Independent review missing | Follow recovery below. |
 | Verdict already posted for this SHA | Report it. Never cycle the label on a reviewed SHA. |
